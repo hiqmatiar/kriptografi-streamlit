@@ -259,3 +259,75 @@ def npcr_uaci_key_change(img, key, sbox, mode, iv):
     c2, _ = encrypt_image(img, bytes(k2), sbox, mode, iv)
     a = np.frombuffer(c1, dtype=np.uint8); b = np.frombuffer(c2, dtype=np.uint8)
     return npcr(a, b), uaci(a, b)
+
+
+# ------------------------------------------------------------------ enkripsi teks
+def encrypt_text(plaintext: str, key: bytes, sbox, mode="CBC", iv=None):
+    """
+    Enkripsi string (UTF-8) dengan AES-128 + S-box kustom.
+    Return: (ciphertext_bytes, iv_or_nonce). CBC memakai padding PKCS#7, CTR tanpa padding.
+    """
+    aes = AES128(key, sbox)
+    data = plaintext.encode("utf-8")
+    if mode == "CBC":
+        iv = iv or os.urandom(16)
+        return cbc_encrypt(aes, data, iv), iv
+    elif mode == "CTR":
+        iv = iv or os.urandom(8)
+        return ctr_crypt(aes, data, iv), iv
+    raise ValueError("Mode harus CBC atau CTR")
+
+
+def decrypt_text(cipher: bytes, key: bytes, sbox, mode, iv) -> str:
+    """
+    Dekripsi ke string. Bila kunci salah pada CBC -> ValueError (padding tidak valid);
+    pada CTR hasilnya acak, karakter yang tidak valid UTF-8 diganti U+FFFD.
+    """
+    aes = AES128(key, sbox)
+    if mode == "CBC":
+        if len(cipher) == 0 or len(cipher) % 16 != 0:
+            raise ValueError("Panjang ciphertext CBC harus kelipatan 16 byte")
+        data = cbc_decrypt(aes, cipher, iv)
+    elif mode == "CTR":
+        data = ctr_crypt(aes, cipher, iv)
+    else:
+        raise ValueError("Mode harus CBC atau CTR")
+    return data.decode("utf-8", errors="replace")
+
+
+def pack_message(iv: bytes, cipher: bytes) -> bytes:
+    """Format kirim: IV/nonce || ciphertext (mode tidak disimpan; penerima harus tahu mode)."""
+    return iv + cipher
+
+
+def unpack_message(blob: bytes, mode: str):
+    n = 16 if mode == "CBC" else 8
+    if len(blob) < n:
+        raise ValueError("Data terlalu pendek untuk memuat IV/nonce")
+    return blob[:n], blob[n:]
+
+
+def bit_change_rate(a: bytes, b: bytes) -> float:
+    """Persentase bit yang berbeda antara dua ciphertext (dibandingkan pada panjang minimum)."""
+    n = min(len(a), len(b))
+    x = np.frombuffer(a[:n], dtype=np.uint8) ^ np.frombuffer(b[:n], dtype=np.uint8)
+    return float(np.unpackbits(x).mean() * 100)
+
+
+def text_avalanche(plaintext: str, key: bytes, sbox, mode, iv, byte_pos=0, bit=0):
+    """
+    Balik 1 bit plaintext (byte ke-byte_pos, bit ke-bit), enkripsi ulang dengan kunci & IV sama.
+    Return: (% bit ciphertext yang berubah, % byte ciphertext yang berubah).
+    """
+    data = bytearray(plaintext.encode("utf-8"))
+    byte_pos = min(byte_pos, len(data) - 1)
+    data[byte_pos] ^= (1 << bit)
+    aes = AES128(key, sbox)
+    c1, _ = encrypt_text(plaintext, key, sbox, mode, iv)
+    if mode == "CBC":
+        c2 = cbc_encrypt(aes, bytes(data), iv)
+    else:
+        c2 = ctr_crypt(aes, bytes(data), iv)
+    a = np.frombuffer(c1, dtype=np.uint8); b = np.frombuffer(c2, dtype=np.uint8)
+    n = min(len(a), len(b))
+    return bit_change_rate(c1, c2), float(np.mean(a[:n] != b[:n]) * 100)

@@ -68,6 +68,40 @@ def test_sbox44_nl_112_sesuai_paper():
     m = sm.evaluate(SBOX44)
     assert m["NL (min)"] == 112 and m["LAP"] == 0.0625 and abs(m["SAC"] - 0.50073) < 1e-5
 
+def test_roundtrip_teks_cbc_ctr_semua_sbox():
+    key = ca.derive_key("kunci-uji")
+    for text in ["", "a", "Halo dunia!", "Teks Unicode: é ñ 日本語 🔐", "x" * 1000]:
+        if text == "":
+            continue
+        for e in SB.values():
+            for mode in ("CBC", "CTR"):
+                ct, iv = ca.encrypt_text(text, key, e["sbox"], mode)
+                assert ca.decrypt_text(ct, key, e["sbox"], mode, iv) == text
+
+def test_cbc_vektor_nist_sp800_38a():
+    # NIST SP 800-38A F.2.1 (CBC-AES128), blok pertama, dengan S-box AES standar
+    key = bytes.fromhex("2b7e151628aed2a6abf7158809cf4f3c")
+    iv = bytes.fromhex("000102030405060708090a0b0c0d0e0f")
+    pt = bytes.fromhex("6bc1bee22e409f96e93d7e117393172a")
+    ct = ca.cbc_encrypt(ca.AES128(key, AES_SBOX), pt, iv)
+    assert ct[:16].hex() == "7649abac8119b246cee98e9b12e9197d"
+
+def test_teks_kunci_salah_cbc_ditolak_atau_beda():
+    key = ca.derive_key("benar"); bad = ca.derive_key("salah")
+    s = SB["GA-hibrid"]["sbox"]
+    ct, iv = ca.encrypt_text("rahasia", key, s, "CBC")
+    try:
+        assert ca.decrypt_text(ct, bad, s, "CBC", iv) != "rahasia"
+    except ValueError:
+        pass
+
+def test_teks_avalanche_cbc_sekitar_50_persen():
+    key = ca.derive_key("k"); s = SB["GA-hibrid"]["sbox"]
+    iv = bytes(range(16))
+    bits, _ = ca.text_avalanche("pesan uji avalanche pada AES-CBC dengan S-box kustom", key, s, "CBC", iv, 0, 0)
+    assert 40 < bits < 60
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

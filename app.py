@@ -94,8 +94,9 @@ st.caption(
     "dan implementasinya pada AES-128 (mode CBC/CTR) untuk enkripsi citra."
 )
 
-tab1, tab2, tab3 = st.tabs(
-    ["📋 Matriks S-Box & Inverse", "📊 Evaluasi & Komparasi S-Box", "🖼️ Simulasi Enkripsi Citra"]
+tab1, tab2, tab3, tab4 = st.tabs(
+    ["📋 Matriks S-Box & Inverse", "📊 Evaluasi & Komparasi S-Box",
+     "🖼️ Simulasi Enkripsi Citra", "📝 Enkripsi Teks"]
 )
 
 # ================================================================== TAB 1
@@ -345,6 +346,101 @@ with tab3:
         d1, d2 = st.columns(2)
         d1.download_button("⬇️ Unduh citra terenkripsi (PNG)", buf.getvalue(), "terenkripsi.png", "image/png")
         d2.download_button("⬇️ Unduh ciphertext lengkap (BIN)", res["cipher"], "ciphertext.bin")
+
+# ================================================================== TAB 4
+with tab4:
+    st.subheader("Enkripsi & dekripsi teks dengan AES-128 + S-box kustom")
+    st.caption("Teks di-encode UTF-8 lalu dienkripsi. CBC memakai padding PKCS#7; CTR tanpa padding. "
+               "Keluaran dikirim sebagai IV/nonce + ciphertext (hex atau Base64).")
+
+    cfg1, cfg2, cfg3 = st.columns(3)
+    t_sbox = cfg1.selectbox("S-box untuk AES", NAMES, index=NAMES.index(MAIN), key="t4_sbox")
+    t_mode = cfg2.radio("Mode operasi", ["CBC", "CTR"], horizontal=True, key="t4_mode")
+    t_key = cfg3.text_input("Kunci (teks bebas, atau 32 karakter hex)", value="kunci-uas-kriptografi", key="t4_key")
+    t_sb = SBOXES[t_sbox]["sbox"]
+
+    enc_col, dec_col = st.columns(2)
+
+    # ---------------- enkripsi
+    with enc_col:
+        st.markdown("#### 🔒 Enkripsi")
+        plain = st.text_area("Plaintext", value="Halo, ini pesan rahasia untuk UAS Kriptografi!",
+                             height=140, key="t4_plain")
+        if st.button("Enkripsi teks", type="primary", key="t4_enc_btn", disabled=not plain):
+            k = ca.derive_key(t_key)
+            iv0 = os.urandom(16 if t_mode == "CBC" else 8)
+            ct, iv0 = ca.encrypt_text(plain, k, t_sb, t_mode, iv0)
+            st.session_state["t4_res"] = dict(
+                plain=plain, ct=ct, iv=iv0, mode=t_mode, sbox=t_sbox, key=k,
+            )
+            import base64 as _b64   # isi otomatis kotak dekripsi dengan paket terbaru
+            st.session_state["t4_pkg"] = _b64.b64encode(ca.pack_message(iv0, ct)).decode()
+
+        r4 = st.session_state.get("t4_res")
+        if r4:
+            blob = ca.pack_message(r4["iv"], r4["ct"])
+            st.markdown(f"**Mode:** {r4['mode']} · **S-box:** {r4['sbox']} · "
+                        f"**Panjang plaintext:** {len(r4['plain'].encode('utf-8'))} byte · "
+                        f"**Panjang ciphertext:** {len(r4['ct'])} byte")
+            st.markdown("**IV / Nonce (hex):**"); st.code(r4["iv"].hex())
+            st.markdown("**Ciphertext (hex):**"); st.code(r4["ct"].hex())
+            st.markdown("**Paket Base64 (IV + ciphertext) — salin ini untuk didekripsi:**")
+            import base64
+            st.code(base64.b64encode(blob).decode())
+
+    # ---------------- dekripsi
+    with dec_col:
+        st.markdown("#### 🔓 Dekripsi")
+        import base64
+        pkg = st.text_area("Paket Base64 (IV + ciphertext)", height=140, key="t4_pkg")
+        dec_key = st.text_input("Kunci untuk dekripsi", value=t_key, key="t4_dec_key")
+        if st.button("Dekripsi teks", key="t4_dec_btn", disabled=not pkg.strip()):
+            try:
+                blob = base64.b64decode(pkg.strip(), validate=True)
+                iv_d, ct_d = ca.unpack_message(blob, t_mode)
+                out = ca.decrypt_text(ct_d, ca.derive_key(dec_key), t_sb, t_mode, iv_d)
+                st.success("Dekripsi selesai.")
+                st.text_area("Hasil dekripsi", value=out, height=140, key="t4_out")
+                if ca.derive_key(dec_key) != ca.derive_key(t_key) and t_mode == "CTR":
+                    st.warning("Kunci berbeda dari yang dipakai untuk enkripsi. Pada CTR tidak ada "
+                               "pemeriksaan padding, jadi hasilnya berupa teks acak.")
+            except ValueError as e:
+                st.error(f"Dekripsi gagal: {e}")
+            except Exception:
+                st.error("Paket bukan Base64 yang valid.")
+
+    # ---------------- analisis
+    r4 = st.session_state.get("t4_res")
+    if r4:
+        st.divider()
+        st.markdown("#### 📈 Analisis ciphertext")
+        sbox_r = SBOXES[r4["sbox"]]["sbox"]
+        raw = r4["plain"].encode("utf-8")
+        ct_arr = np.frombuffer(r4["ct"], dtype=np.uint8)
+
+        ok = ca.decrypt_text(r4["ct"], r4["key"], sbox_r, r4["mode"], r4["iv"]) == r4["plain"]
+        (st.success if ok else st.error)(
+            "Round-trip enkripsi → dekripsi identik dengan plaintext." if ok
+            else "Round-trip GAGAL: hasil dekripsi berbeda dari plaintext.")
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Entropi plaintext (bit/byte)", f"{ca.entropy(np.frombuffer(raw, dtype=np.uint8)):.4f}")
+        m2.metric("Entropi ciphertext (bit/byte)", f"{ca.entropy(ct_arr):.4f}")
+        bit_pos = m3.slider("Bit yang dibalik pada byte pertama", 0, 7, 0, key="t4_bit")
+        bits_pct, bytes_pct = ca.text_avalanche(r4["plain"], r4["key"], sbox_r, r4["mode"], r4["iv"], 0, bit_pos)
+        a1, a2 = st.columns(2)
+        a1.metric("Bit ciphertext berubah (ideal ≈ 50%)", f"{bits_pct:.2f}%")
+        a2.metric("Byte ciphertext berubah (ideal ≈ 99.6%)", f"{bytes_pct:.2f}%")
+        st.caption("Entropi pada teks pendek tidak akan mendekati 8.0 karena jumlah sampel kecil; "
+                   "gunakan teks lebih dari beberapa ratus byte untuk melihat kecenderungannya. "
+                   "Uji avalanche membalik 1 bit plaintext dengan kunci & IV tetap. Pada CBC perubahan "
+                   "di byte awal merambat ke seluruh blok sesudahnya, sedangkan pada CTR hanya 1 byte "
+                   "ciphertext yang berubah (sifat stream cipher, bukan kelemahan S-box).")
+
+        fig, ax = plt.subplots(figsize=(6, 2.6))
+        ax.hist(ct_arr, bins=64, range=(0, 255), color="gray")
+        ax.set_title("Histogram byte ciphertext"); ax.set_xlabel("nilai byte"); ax.set_ylabel("frekuensi")
+        fig.tight_layout(); st.pyplot(fig); plt.close(fig)
 
 st.divider()
 st.caption("Kode: sbox_generator (sbox_generator.py), sbox_metrics.py, custom_aes.py. "
