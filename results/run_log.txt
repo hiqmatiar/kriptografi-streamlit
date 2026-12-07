@@ -1,0 +1,50 @@
+[A] Simulated Annealing permutasi: 2 seed x 200000 iterasi
+  [SA seed 0] iter   20000  cost    7327632.0  best    7313434.0  T  5473.688  (36s)
+  [SA seed 1] iter   20000  cost    7205523.5  best    7205523.5  T  4250.395  (37s)
+  [SA seed 1] iter   40000  cost    6984451.5  best    6984451.5  T  1698.436  (73s)
+  [SA seed 0] iter   40000  cost    6909338.0  best    6909338.0  T  2186.553  (75s)
+  [SA seed 1] iter   60000  cost    6861389.0  best    6861389.0  T   678.874  (110s)
+  [SA seed 0] iter   60000  cost    6781920.0  best    6781920.0  T   873.494  (111s)
+  [SA seed 1] iter   80000  cost    6803530.0  best    6803530.0  T   271.175  (148s)
+  [SA seed 0] iter   80000  cost    6715565.0  best    6715565.0  T   348.867  (151s)
+  [SA seed 1] iter  100000  cost    6732202.0  best    6732202.0  T   108.335  (185s)
+  [SA seed 0] iter  100000  cost    6689030.5  best    6688803.5  T   139.406  (187s)
+  [SA seed 1] iter  120000  cost    6727430.5  best    6727430.5  T    43.258  (223s)
+  [SA seed 0] iter  120000  cost    6641165.0  best    6641165.0  T    55.680  (225s)
+  [SA seed 1] iter  140000  cost    6665690.0  best    6665690.0  T    17.286  (261s)
+  [SA seed 0] iter  140000  cost    6605843.5  best    6605843.5  T    22.245  (263s)
+  [SA seed 1] iter  160000  cost    6665690.0  best    6665690.0  T     6.904  (296s)
+  [SA seed 0] iter  160000  cost    6578458.0  best    6578458.0  T     8.883  (300s)
+  [SA seed 1] iter  180000  cost    6649357.0  best    6649357.0  T     2.759  (337s)
+  [SA seed 0] iter  180000  cost    6572922.0  best    6572922.0  T     3.549  (339s)
+  [SA seed 1] iter  200000  cost    6620960.0  best    6620960.0  T     1.103  (377s)
+  [SA seed 0] iter  200000  cost    6566563.5  best    6566563.5  T     1.418  (380s)
+    seed terbaik = 0
+[B] Genetic Algorithm hibrid: pop 60 x 120 generasi
+  [GA] gen    0  best 0.00122  (SAC 0.50122, BIC-SAC 0.50000)  (0s)
+  [GA] gen   10  best 0.00084  (SAC 0.49951, BIC-SAC 0.49965)  (1s)
+  [GA] gen   20  best 0.00056  (SAC 0.50000, BIC-SAC 0.50056)  (3s)
+  [GA] gen   30  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (4s)
+  [GA] gen   40  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (5s)
+  [GA] gen   50  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (6s)
+  [GA] gen   60  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (7s)
+  [GA] gen   70  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (9s)
+  [GA] gen   80  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (10s)
+  [GA] gen   90  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (11s)
+  [GA] gen  100  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (12s)
+  [GA] gen  110  best 0.00007  (SAC 0.50000, BIC-SAC 0.50007)  (13s)
+
+Kriteria                          AES  S-box44 (paper)     SA-permutasi        GA-hibrid
+Bijektif                           Ya               Ya               Ya               Ya
+Balance                            Ya               Ya               Ya               Ya
+NL (min)                          112              112              106              112
+NL (rata-rata)              112.00000        112.00000        108.75000        112.00000
+SAC                           0.50488          0.50073          0.50146          0.50000
+BIC-NL (min)                      112              112              106              112
+BIC-NL (rata-rata)          112.00000        112.00000        108.00000        112.00000
+BIC-SAC                       0.50460          0.50237          0.50474          0.50007
+LAP                           0.06250          0.06250          0.10938          0.06250
+DAP                           0.01562          0.01562          0.03125          0.01562
+NL semua komponen                 112              112              100              112
+
+Selesai dalam 395 detik. Hasil di folder 'results/'.

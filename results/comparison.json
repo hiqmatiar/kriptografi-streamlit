@@ -1,0 +1,62 @@
+{
+ "AES": {
+  "Bijektif": true,
+  "Balance": true,
+  "NL (min)": 112,
+  "NL (rata-rata)": 112.0,
+  "SAC": 0.5048828125,
+  "BIC-NL (min)": 112,
+  "BIC-NL (rata-rata)": 112.0,
+  "BIC-SAC": 0.5046037946428571,
+  "LAP": 0.0625,
+  "DAP": 0.015625,
+  "NL semua komponen": 112,
+  "S-value": 0.004743303571428548,
+  "SV": 16.009486607142858
+ },
+ "S-box44 (paper)": {
+  "Bijektif": true,
+  "Balance": true,
+  "NL (min)": 112,
+  "NL (rata-rata)": 112.0,
+  "SAC": 0.500732421875,
+  "BIC-NL (min)": 112,
+  "BIC-NL (rata-rata)": 112.0,
+  "BIC-SAC": 0.5023716517857143,
+  "LAP": 0.0625,
+  "DAP": 0.015625,
+  "NL semua komponen": 112,
+  "S-value": 0.0015520368303571508,
+  "SV": 16.003104073660715
+ },
+ "SA-permutasi": {
+  "Bijektif": true,
+  "Balance": true,
+  "NL (min)": 106,
+  "NL (rata-rata)": 108.75,
+  "SAC": 0.50146484375,
+  "BIC-NL (min)": 106,
+  "BIC-NL (rata-rata)": 108.0,
+  "BIC-SAC": 0.5047433035714286,
+  "LAP": 0.109375,
+  "DAP": 0.03125,
+  "NL semua komponen": 100,
+  "S-value": 0.0031040736607143016,
+  "SV": 28.006208147321427
+ },
+ "GA-hibrid": {
+  "Bijektif": true,
+  "Balance": true,
+  "NL (min)": 112,
+  "NL (rata-rata)": 112.0,
+  "SAC": 0.5,
+  "BIC-NL (min)": 112,
+  "BIC-NL (rata-rata)": 112.0,
+  "BIC-SAC": 0.5000697544642857,
+  "LAP": 0.0625,
+  "DAP": 0.015625,
+  "NL semua komponen": 112,
+  "S-value": 3.487723214284921e-05,
+  "SV": 16.000069754464285
+ }
+}
